@@ -144,3 +144,4 @@ inline void assert_pass() {
                   << pulse_test::g_total << " assertions ===" << std::endl; \
         return _local_fail > 0 ? 1 : 0; \
     }
+// end of file
