@@ -45,7 +45,9 @@ private:
     FieldPred field_pred_;
     CompositePred composite_;
 
+public:
     Predicate() : kind_(Kind::Field) {}
+private:
 
     static bool compare_values(const FieldValue& a, const FieldValue& b, PredicateOp op);
     static int compare_order(const FieldValue& a, const FieldValue& b);
