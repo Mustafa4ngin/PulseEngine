@@ -24,3 +24,22 @@
 #include "pulse/aggregator/aggregator.hpp"
 #include "pulse/aggregator/percentile.hpp"
 #include "pulse/aggregator/hyperloglog.hpp"
+
+// Pattern
+#include "pulse/pattern/nfa_engine.hpp"
+#include "pulse/pattern/pattern_matcher.hpp"
+
+// State
+#include "pulse/state/lru_cache.hpp"
+#include "pulse/state/state_store.hpp"
+
+// Timer
+#include "pulse/timer/timer_wheel.hpp"
+
+// Codec
+#include "pulse/codec/encoder.hpp"
+#include "pulse/codec/decoder.hpp"
+
+// Pipeline
+#include "pulse/pipeline/operator.hpp"
+#include "pulse/pipeline/pipeline.hpp"
