@@ -35,13 +35,49 @@ cd build
 ctest --output-on-failure
 ```
 
+## Quick Example
+
+```cpp
+#include "pulse/pulse.hpp"
+
+int main() {
+    using namespace pulse;
+
+    // Build a monitoring pipeline
+    auto pipeline = PipelineBuilder("monitor")
+        .filter([](const Event& e) { return e.has_field("cpu"); })
+        .filter([](const Event& e) { return e.get_double("cpu") > 80.0; })
+        .sink([](const Event& e) {
+            std::cout << "ALERT: CPU " << e.get_double("cpu") << "%" << std::endl;
+        })
+        .build();
+
+    // Feed events
+    for (int i = 0; i < 100; i++) {
+        Event e("metric", i * 1000);
+        e.set_double("cpu", 50.0 + (i % 20) * 3.0);
+        pipeline.process(e);
+    }
+}
+```
+
 ## Project Structure
 
 ```
 include/pulse/   — public headers (one subdirectory per module)
+  core/          — Event, Schema, FieldValue, Result<T>, Config
+  buffer/        — RingBuffer, SPSCQueue
+  router/        — TopicRouter (trie), ContentRouter (predicates)
+  window/        — TumblingWindow, SlidingWindow, SessionWindow
+  aggregator/    — Aggregator (Welford), TDigest, HyperLogLog
+  pattern/       — NFAEngine, PatternMatcher, PatternBuilder
+  state/         — LRUCache<K,V>, StateStore
+  timer/         — TimerWheel
+  codec/         — Encoder, Decoder (binary, varint, zigzag)
+  pipeline/      — Operator, Pipeline, PipelineBuilder
 src/             — implementation files
-tests/           — per-module test executables
-environment/     — Dockerfile for reproducible builds
+tests/           — 19 test executables, 291 tests
+environment/     — Dockerfile (gcc:13.3)
 ```
 
 ## License
