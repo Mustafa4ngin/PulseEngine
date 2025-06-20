@@ -39,6 +39,7 @@ public:
     size_t field_count() const { return fields_.size(); }
     const std::unordered_map<std::string, FieldValue>& fields() const { return fields_; }
     std::vector<std::string> field_names() const;
+    void clear_fields();
 
     Result<void> validate(const Schema& schema) const;
 

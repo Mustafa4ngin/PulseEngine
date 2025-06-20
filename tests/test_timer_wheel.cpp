@@ -144,4 +144,34 @@ TEST_CASE(tw_large_tick_duration) {
     ASSERT_EQ(fired, 1);
 }
 
+TEST_CASE(tw_large_advance_fires_all) {
+    TimerWheel tw(64, 1);
+    int fired_a = 0, fired_b = 0, fired_c = 0;
+    tw.schedule(50, [&](TimerId) { fired_a++; });
+    tw.schedule(500, [&](TimerId) { fired_b++; });
+    tw.schedule(2000, [&](TimerId) { fired_c++; });
+    tw.advance(3000);
+    ASSERT_EQ(fired_a, 1);
+    ASSERT_EQ(fired_b, 1);
+    ASSERT_EQ(fired_c, 1);
+    ASSERT_EQ(tw.total_fired(), (uint64_t)3);
+}
+
+TEST_CASE(tw_overflow_promote_after_revolution) {
+    TimerWheel tw(8, 1);
+    int fired = 0;
+    tw.schedule(5, [&](TimerId) { fired++; });
+    tw.schedule(100, [&](TimerId) { fired++; });
+    tw.advance(200);
+    ASSERT_EQ(fired, 2);
+}
+
+TEST_CASE(tw_recurring_with_large_advance) {
+    TimerWheel tw(64, 1);
+    int fired = 0;
+    tw.schedule_recurring(100, [&](TimerId) { fired++; });
+    tw.advance(1000);
+    ASSERT_GE(fired, 9);
+}
+
 RUN_ALL_TESTS()

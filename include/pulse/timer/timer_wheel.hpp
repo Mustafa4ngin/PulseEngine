@@ -39,6 +39,7 @@ private:
 
     size_t slot_for(Timestamp deadline) const;
     void insert_timer(Timer timer);
+    void promote_overflow();
 
     size_t slots_;
     uint64_t tick_duration_ms_;

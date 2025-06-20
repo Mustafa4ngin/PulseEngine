@@ -19,6 +19,7 @@ public:
     bool unsubscribe(HandlerId id);
     std::vector<HandlerId> match(const std::string& topic) const;
     void route(const std::string& topic, const Event& event) const;
+    size_t route_and_count(const std::string& topic, const Event& event) const;
     size_t subscription_count() const { return total_subs_; }
     void clear();
 
@@ -39,6 +40,8 @@ private:
                          size_t depth, std::vector<HandlerId>& out) const;
     void route_recursive(const TrieNode* node, const std::vector<std::string>& segments,
                          size_t depth, const Event& event) const;
+    void route_count_recursive(const TrieNode* node, const std::vector<std::string>& segments,
+                               size_t depth, const Event& event, size_t& count) const;
     bool remove_recursive(TrieNode* node, HandlerId id);
 
     std::unique_ptr<TrieNode> root_;

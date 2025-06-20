@@ -76,6 +76,10 @@ const std::vector<uint8_t>& Event::get_bytes(const std::string& key) const {
                      "Field '" + key + "' is not Bytes");
 }
 
+void Event::clear_fields() {
+    fields_.clear();
+}
+
 std::vector<std::string> Event::field_names() const {
     std::vector<std::string> names;
     names.reserve(fields_.size());

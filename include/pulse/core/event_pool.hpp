@@ -17,6 +17,7 @@ public:
             pool_.pop_back();
             e.set_event_type(event_type);
             e.set_timestamp(ts);
+            e.clear_fields();
             reused_++;
             return e;
         }

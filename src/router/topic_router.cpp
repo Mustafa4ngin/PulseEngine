@@ -137,6 +137,43 @@ void TopicTrie::route_recursive(const TrieNode* node,
     }
 }
 
+size_t TopicTrie::route_and_count(const std::string& topic, const Event& event) const {
+    auto segments = split_topic(topic);
+    size_t count = 0;
+    route_count_recursive(root_.get(), segments, 0, event, count);
+    return count;
+}
+
+void TopicTrie::route_count_recursive(const TrieNode* node,
+                                       const std::vector<std::string>& segments,
+                                       size_t depth, const Event& event,
+                                       size_t& count) const {
+    for (const auto& wh : node->wildcard_handlers) {
+        wh.handler(event);
+        count++;
+    }
+
+    if (depth == segments.size()) {
+        for (const auto& h : node->handlers) {
+            h.handler(event);
+            count++;
+        }
+        return;
+    }
+
+    const auto& seg = segments[depth];
+
+    auto it = node->children.find(seg);
+    if (it != node->children.end()) {
+        route_count_recursive(it->second.get(), segments, depth + 1, event, count);
+    }
+
+    auto star = node->children.find("*");
+    if (star != node->children.end()) {
+        route_count_recursive(star->second.get(), segments, depth + 1, event, count);
+    }
+}
+
 void TopicTrie::clear() {
     root_ = std::make_unique<TrieNode>();
     total_subs_ = 0;
@@ -153,12 +190,11 @@ bool TopicRouter::unsubscribe(HandlerId id) {
 }
 
 void TopicRouter::publish(const std::string& topic, const Event& event) {
-    auto matches = trie_.match(topic);
-    if (matches.empty()) {
+    size_t matched = trie_.route_and_count(topic, event);
+    if (matched == 0) {
         stats_.events_unmatched++;
     } else {
         stats_.events_routed++;
-        trie_.route(topic, event);
     }
 }
 

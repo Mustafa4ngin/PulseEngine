@@ -84,8 +84,9 @@ void TimerWheel::tick() {
             ++it;
         }
     }
+}
 
-    // Promote overflow timers that now fit in the wheel
+void TimerWheel::promote_overflow() {
     auto oit = overflow_.begin();
     while (oit != overflow_.end()) {
         size_t slot = slot_for(oit->deadline);
@@ -99,8 +100,16 @@ void TimerWheel::tick() {
 }
 
 void TimerWheel::advance(Timestamp now) {
+    size_t ticks_done = 0;
     while (current_time_ < now) {
         tick();
+        ticks_done++;
+        if (ticks_done % slots_ == 0) {
+            promote_overflow();
+        }
+    }
+    if (ticks_done % slots_ != 0) {
+        promote_overflow();
     }
 }
 

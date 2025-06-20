@@ -139,6 +139,20 @@ TEST_CASE(tr_mixed_exact_and_wildcard) {
     ASSERT_EQ(wild, 1);
 }
 
+TEST_CASE(tr_publish_routes_and_counts_single_pass) {
+    TopicRouter router;
+    int c1 = 0, c2 = 0, c3 = 0;
+    router.subscribe("sys.cpu", [&](const Event&) { c1++; });
+    router.subscribe("sys.*", [&](const Event&) { c2++; });
+    router.subscribe("sys.#", [&](const Event&) { c3++; });
+    router.publish("sys.cpu", Event("m", 1));
+    ASSERT_EQ(c1, 1);
+    ASSERT_EQ(c2, 1);
+    ASSERT_EQ(c3, 1);
+    auto s = router.stats();
+    ASSERT_EQ(s.events_routed, (uint64_t)1);
+}
+
 TEST_CASE(tr_many_subscriptions) {
     TopicRouter router;
     int total = 0;

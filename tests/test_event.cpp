@@ -1,5 +1,6 @@
 #include "test_framework.hpp"
 #include "pulse/core/event.hpp"
+#include "pulse/core/event_pool.hpp"
 
 using namespace pulse;
 
@@ -159,6 +160,35 @@ TEST_CASE(event_negative_int) {
 TEST_CASE(event_large_timestamp) {
     Event e("t", UINT64_MAX);
     ASSERT_EQ(e.timestamp(), UINT64_MAX);
+}
+
+TEST_CASE(event_clear_fields) {
+    Event e("t", 100);
+    e.set_int("a", 1);
+    e.set_string("b", "hello");
+    e.set_double("c", 3.14);
+    ASSERT_EQ(e.field_count(), (size_t)3);
+    e.clear_fields();
+    ASSERT_EQ(e.field_count(), (size_t)0);
+    ASSERT_FALSE(e.has_field("a"));
+    ASSERT_FALSE(e.has_field("b"));
+    ASSERT_FALSE(e.has_field("c"));
+}
+
+TEST_CASE(event_pool_clears_stale_fields) {
+    pulse::EventPool pool(4);
+    {
+        Event e = pool.acquire("first", 100);
+        e.set_int("old_field", 42);
+        e.set_string("stale", "data");
+        pool.release(std::move(e));
+    }
+    Event reused = pool.acquire("second", 200);
+    ASSERT_EQ(reused.field_count(), (size_t)0);
+    ASSERT_FALSE(reused.has_field("old_field"));
+    ASSERT_FALSE(reused.has_field("stale"));
+    ASSERT_STR_EQ(reused.event_type(), "second");
+    ASSERT_EQ(reused.timestamp(), (Timestamp)200);
 }
 
 RUN_ALL_TESTS()
