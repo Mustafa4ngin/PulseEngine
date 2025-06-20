@@ -213,6 +213,43 @@ TEST_CASE(matcher_reset) {
     ASSERT_EQ(matcher.total_matches(), (uint64_t)0);
 }
 
+TEST_CASE(nfa_shared_matched_events_cow) {
+    std::vector<Event> captured;
+    auto engine = PatternBuilder()
+        .begin()
+        .then(Predicate::field_eq("step", FieldValue(int64_t(1))))
+        .then(Predicate::field_eq("step", FieldValue(int64_t(2))))
+        .then(Predicate::field_eq("step", FieldValue(int64_t(3))))
+        .on_match([&](const std::vector<Event>& evts) { captured = evts; })
+        .build();
+
+    Event e1("ev", 1); e1.set_int("step", 1);
+    Event e2("ev", 2); e2.set_int("step", 2);
+    Event e3("ev", 3); e3.set_int("step", 3);
+    engine->process(e1);
+    engine->process(e2);
+    engine->process(e3);
+    ASSERT_EQ(captured.size(), (size_t)3);
+    ASSERT_EQ(captured[0].get_int("step"), (int64_t)1);
+    ASSERT_EQ(captured[2].get_int("step"), (int64_t)3);
+}
+
+TEST_CASE(nfa_high_volume_instances) {
+    int matches = 0;
+    auto engine = PatternBuilder()
+        .begin()
+        .then(Predicate::field_exists("x"))
+        .on_match([&](const std::vector<Event>&) { matches++; })
+        .build();
+
+    for (int i = 0; i < 500; i++) {
+        Event e("ev", i);
+        e.set_int("x", i);
+        engine->process(e);
+    }
+    ASSERT_EQ(matches, 500);
+}
+
 TEST_CASE(nfa_multiple_concurrent_matches) {
     int matches = 0;
     auto engine = PatternBuilder()

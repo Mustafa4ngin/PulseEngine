@@ -22,6 +22,7 @@ void NFAEngine::add_epsilon(size_t from, size_t to) {
     states_[from].transitions.push_back({
         NFATransitionType::Epsilon, to, Predicate::field_exists("__epsilon__"), 0
     });
+    closure_cache_.clear();
 }
 
 void NFAEngine::add_negation(size_t from, size_t to, Predicate condition,
@@ -31,7 +32,17 @@ void NFAEngine::add_negation(size_t from, size_t to, Predicate condition,
     });
 }
 
-std::set<size_t> NFAEngine::epsilon_closure(size_t state) const {
+void NFAEngine::build_closures() {
+    closure_cache_.clear();
+    for (size_t i = 0; i < states_.size(); i++) {
+        get_closure(i);
+    }
+}
+
+const std::set<size_t>& NFAEngine::get_closure(size_t state) {
+    auto it = closure_cache_.find(state);
+    if (it != closure_cache_.end()) return it->second;
+
     std::set<size_t> closure;
     std::queue<size_t> worklist;
     worklist.push(state);
@@ -48,36 +59,35 @@ std::set<size_t> NFAEngine::epsilon_closure(size_t state) const {
             }
         }
     }
-    return closure;
+    auto [inserted, _] = closure_cache_.emplace(state, std::move(closure));
+    return inserted->second;
 }
 
 void NFAEngine::process(const Event& event) {
     // Spawn new instance at start state
-    auto start_closure = epsilon_closure(start_state_);
+    const auto& start_closure = get_closure(start_state_);
+    auto empty_events = std::make_shared<std::vector<Event>>();
     for (size_t s : start_closure) {
-        instances_.push_back({s, {}, event.timestamp(), false, Predicate::field_exists("_"), 0, 0});
+        instances_.push_back({s, empty_events, event.timestamp(), false, Predicate::field_exists("_"), 0, 0});
     }
 
     std::vector<Instance> next_instances;
     next_instances.reserve(instances_.size());
 
     for (auto& inst : instances_) {
-        // Check negation: if the negated event occurs, kill the instance
         if (inst.pending_negation) {
             if (inst.negation_condition.evaluate(event)) {
-                continue; // negation triggered, discard
+                continue;
             }
-            // Check deadline
             if (event.timestamp() >= inst.negation_deadline) {
-                // Timeout passed without negated event → advance
                 inst.current_state = inst.negation_target;
                 inst.pending_negation = false;
-                auto closure = epsilon_closure(inst.current_state);
+                const auto& closure = get_closure(inst.current_state);
                 for (size_t s : closure) {
                     Instance ni = inst;
                     ni.current_state = s;
                     if (states_[s].is_accept) {
-                        if (callback_) callback_(ni.matched_events);
+                        if (callback_) callback_(ni.matched_events ? *ni.matched_events : std::vector<Event>{});
                         total_matches_++;
                     } else {
                         next_instances.push_back(std::move(ni));
@@ -92,7 +102,6 @@ void NFAEngine::process(const Event& event) {
         try_advance(inst, event, next_instances);
     }
 
-    // Limit instances to prevent runaway growth
     if (next_instances.size() > MAX_INSTANCES) {
         next_instances.resize(MAX_INSTANCES);
     }
@@ -107,13 +116,13 @@ void NFAEngine::try_advance(Instance& inst, const Event& event,
         if (trans.type == NFATransitionType::Match) {
             if (trans.condition.evaluate(event)) {
                 Instance ni = inst;
-                ni.matched_events.push_back(event);
-                auto closure = epsilon_closure(trans.target_state);
+                ni.append_event(event);
+                const auto& closure = get_closure(trans.target_state);
                 for (size_t s : closure) {
                     Instance ni2 = ni;
                     ni2.current_state = s;
                     if (states_[s].is_accept) {
-                        if (callback_) callback_(ni2.matched_events);
+                        if (callback_) callback_(ni2.matched_events ? *ni2.matched_events : std::vector<Event>{});
                         total_matches_++;
                     } else {
                         new_instances.push_back(std::move(ni2));
@@ -127,15 +136,13 @@ void NFAEngine::try_advance(Instance& inst, const Event& event,
             ni.negation_condition = trans.condition;
             ni.negation_deadline = event.timestamp() + trans.timeout_ms;
             ni.negation_target = trans.target_state;
-            ni.matched_events.push_back(event);
+            ni.append_event(event);
             new_instances.push_back(std::move(ni));
         }
     }
 
-    // Keep instance alive only if it has already consumed at least one event
-    // (start-state instances are re-spawned each tick, so keeping them causes duplicates)
     if (!advanced && !states_[inst.current_state].is_accept
-        && !inst.matched_events.empty()) {
+        && inst.matched_events && !inst.matched_events->empty()) {
         new_instances.push_back(std::move(inst));
     }
 }
@@ -147,7 +154,7 @@ void NFAEngine::advance_time(Timestamp now) {
             inst.current_state = inst.negation_target;
             inst.pending_negation = false;
             if (states_[inst.current_state].is_accept) {
-                if (callback_) callback_(inst.matched_events);
+                if (callback_) callback_(inst.matched_events ? *inst.matched_events : std::vector<Event>{});
                 total_matches_++;
                 continue;
             }
@@ -160,6 +167,7 @@ void NFAEngine::advance_time(Timestamp now) {
 void NFAEngine::reset() {
     instances_.clear();
     total_matches_ = 0;
+    closure_cache_.clear();
 }
 
 } // namespace pulse

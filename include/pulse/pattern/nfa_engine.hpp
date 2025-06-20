@@ -6,6 +6,7 @@
 #include <memory>
 #include <string>
 #include <set>
+#include <unordered_map>
 #include <cstdint>
 
 namespace pulse {
@@ -45,6 +46,7 @@ public:
     void process(const Event& event);
     void advance_time(Timestamp now);
     void reset();
+    void build_closures();
 
     size_t state_count() const { return states_.size(); }
     size_t active_instance_count() const { return instances_.size(); }
@@ -53,15 +55,25 @@ public:
 private:
     struct Instance {
         size_t current_state;
-        std::vector<Event> matched_events;
+        std::shared_ptr<std::vector<Event>> matched_events;
         Timestamp created_at;
         bool pending_negation = false;
         Predicate negation_condition;
         uint64_t negation_deadline = 0;
         size_t negation_target = 0;
+
+        void append_event(const Event& e) {
+            if (!matched_events || matched_events.use_count() > 1) {
+                auto copy = matched_events
+                    ? std::make_shared<std::vector<Event>>(*matched_events)
+                    : std::make_shared<std::vector<Event>>();
+                matched_events = std::move(copy);
+            }
+            matched_events->push_back(e);
+        }
     };
 
-    std::set<size_t> epsilon_closure(size_t state) const;
+    const std::set<size_t>& get_closure(size_t state);
     void try_advance(Instance& inst, const Event& event, std::vector<Instance>& new_instances);
 
     std::vector<NFAState> states_;
@@ -69,6 +81,7 @@ private:
     MatchCallback callback_;
     std::vector<Instance> instances_;
     uint64_t total_matches_ = 0;
+    std::unordered_map<size_t, std::set<size_t>> closure_cache_;
     static constexpr size_t MAX_INSTANCES = 10000;
 };
 
