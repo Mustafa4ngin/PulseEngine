@@ -31,13 +31,14 @@ void TDigest::merge(const TDigest& other) {
 void TDigest::compress() {
     if (buffer_.empty() && centroids_.empty()) return;
 
+    std::sort(buffer_.begin(), buffer_.end());
+
     std::vector<Centroid> all;
     all.reserve(centroids_.size() + buffer_.size());
-    all.insert(all.end(), centroids_.begin(), centroids_.end());
-    all.insert(all.end(), buffer_.begin(), buffer_.end());
+    std::merge(centroids_.begin(), centroids_.end(),
+               buffer_.begin(), buffer_.end(),
+               std::back_inserter(all));
     buffer_.clear();
-
-    std::sort(all.begin(), all.end());
 
     centroids_.clear();
     if (all.empty()) return;

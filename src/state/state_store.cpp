@@ -65,15 +65,16 @@ void StateStore::clear() {
 
 void StateStore::expire(Timestamp now) {
     current_time_ = now;
-    // Scan and expire — collect keys first to avoid iterator invalidation
-    auto all_keys = keys();
-    for (const auto& key : all_keys) {
+    auto expired_keys = cache_.collect_if([now](const std::string&, const Entry& entry) {
+        return entry.expire_at > 0 && now >= entry.expire_at;
+    });
+    for (const auto& key : expired_keys) {
         const auto* entry = cache_.peek(key);
-        if (entry && entry->expire_at > 0 && now >= entry->expire_at) {
+        if (entry) {
             if (expiry_cb_) expiry_cb_(key, entry->value);
-            cache_.remove(key);
-            stats_.expirations++;
         }
+        cache_.remove(key);
+        stats_.expirations++;
     }
 }
 

@@ -87,6 +87,17 @@ public:
 
     void set_eviction_callback(EvictionCallback cb) { eviction_cb_ = std::move(cb); }
 
+    template<typename Pred>
+    std::vector<K> collect_if(Pred pred) const {
+        std::vector<K> result;
+        for (const auto& p : order_) {
+            if (pred(p.first, p.second)) {
+                result.push_back(p.first);
+            }
+        }
+        return result;
+    }
+
     struct Stats {
         uint64_t hits = 0;
         uint64_t misses = 0;

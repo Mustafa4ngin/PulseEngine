@@ -24,6 +24,7 @@ HandlerId TopicTrie::subscribe(const std::string& pattern, EventHandler handler)
         if (seg == "#") {
             HandlerId id = next_id_++;
             node->wildcard_handlers.push_back({id, std::move(handler)});
+            handler_index_[id] = {node, true};
             total_subs_++;
             return id;
         }
@@ -36,15 +37,26 @@ HandlerId TopicTrie::subscribe(const std::string& pattern, EventHandler handler)
 
     HandlerId id = next_id_++;
     node->handlers.push_back({id, std::move(handler)});
+    handler_index_[id] = {node, false};
     total_subs_++;
     return id;
 }
 
 bool TopicTrie::unsubscribe(HandlerId id) {
-    if (remove_recursive(root_.get(), id)) {
-        total_subs_--;
-        return true;
+    auto loc_it = handler_index_.find(id);
+    if (loc_it == handler_index_.end()) return false;
+
+    auto& loc = loc_it->second;
+    auto& vec = loc.is_wildcard ? loc.node->wildcard_handlers : loc.node->handlers;
+    for (auto it = vec.begin(); it != vec.end(); ++it) {
+        if (it->id == id) {
+            vec.erase(it);
+            handler_index_.erase(loc_it);
+            total_subs_--;
+            return true;
+        }
     }
+    handler_index_.erase(loc_it);
     return false;
 }
 
@@ -176,6 +188,7 @@ void TopicTrie::route_count_recursive(const TrieNode* node,
 
 void TopicTrie::clear() {
     root_ = std::make_unique<TrieNode>();
+    handler_index_.clear();
     total_subs_ = 0;
 }
 

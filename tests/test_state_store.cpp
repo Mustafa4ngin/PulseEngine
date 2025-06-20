@@ -138,6 +138,19 @@ TEST_CASE(ss_different_value_types) {
     ASSERT_TRUE(std::get<bool>(*store.get("boo")));
 }
 
+TEST_CASE(ss_expire_only_expired_keys) {
+    StateStore store(10000, 0);
+    store.put("short", FieldValue(int64_t(1)), 100);
+    store.put("long", FieldValue(int64_t(2)), 5000);
+    store.put("forever", FieldValue(int64_t(3)));
+    store.expire(200);
+    ASSERT_FALSE(store.contains("short"));
+    ASSERT_TRUE(store.contains("long"));
+    ASSERT_TRUE(store.contains("forever"));
+    auto s = store.stats();
+    ASSERT_EQ(s.expirations, (uint64_t)1);
+}
+
 TEST_CASE(ss_many_entries) {
     StateStore store(1000);
     for (int i = 0; i < 500; i++) {

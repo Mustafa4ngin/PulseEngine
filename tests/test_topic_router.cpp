@@ -164,4 +164,33 @@ TEST_CASE(tr_many_subscriptions) {
     ASSERT_EQ(total, 1);
 }
 
+TEST_CASE(tr_fast_unsubscribe_batch) {
+    TopicRouter router;
+    std::vector<HandlerId> ids;
+    for (int i = 0; i < 100; i++) {
+        auto id = router.subscribe("topic." + std::to_string(i), [](const Event&) {});
+        ids.push_back(id);
+    }
+    ASSERT_EQ(router.subscription_count(), (size_t)100);
+    for (auto id : ids) {
+        ASSERT_TRUE(router.unsubscribe(id));
+    }
+    ASSERT_EQ(router.subscription_count(), (size_t)0);
+    for (auto id : ids) {
+        ASSERT_FALSE(router.unsubscribe(id));
+    }
+}
+
+TEST_CASE(tr_unsubscribe_wildcard_indexed) {
+    TopicRouter router;
+    int count = 0;
+    auto id = router.subscribe("sys.#", [&](const Event&) { count++; });
+    router.publish("sys.cpu.load", Event("m", 1));
+    ASSERT_EQ(count, 1);
+    ASSERT_TRUE(router.unsubscribe(id));
+    router.publish("sys.cpu.load", Event("m", 2));
+    ASSERT_EQ(count, 1);
+    ASSERT_EQ(router.subscription_count(), (size_t)0);
+}
+
 RUN_ALL_TESTS()

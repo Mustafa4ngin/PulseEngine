@@ -44,7 +44,13 @@ private:
                                size_t depth, const Event& event, size_t& count) const;
     bool remove_recursive(TrieNode* node, HandlerId id);
 
+    struct HandlerLocation {
+        TrieNode* node;
+        bool is_wildcard;
+    };
+
     std::unique_ptr<TrieNode> root_;
+    std::unordered_map<HandlerId, HandlerLocation> handler_index_;
     HandlerId next_id_ = 1;
     size_t total_subs_ = 0;
 };
