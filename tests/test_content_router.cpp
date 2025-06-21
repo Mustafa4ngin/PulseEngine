@@ -261,6 +261,38 @@ TEST_CASE(cr_clear) {
     ASSERT_EQ(router.route_count(), (size_t)0);
 }
 
+TEST_CASE(cr_starts_with_zero_alloc) {
+    ContentRouter router;
+    int count = 0;
+    router.add_route(
+        Predicate::field_starts_with("path", "/api/v2/"),
+        [&](const Event&) { count++; }
+    );
+    Event e1("http", 1); e1.set_string("path", "/api/v2/users/123");
+    Event e2("http", 2); e2.set_string("path", "/api/v1/users");
+    Event e3("http", 3); e3.set_string("path", "/api/v2/");
+    router.evaluate(e1);
+    router.evaluate(e2);
+    router.evaluate(e3);
+    ASSERT_EQ(count, 2);
+}
+
+TEST_CASE(cr_ends_with_zero_alloc) {
+    ContentRouter router;
+    int count = 0;
+    router.add_route(
+        Predicate::field_ends_with("file", ".json"),
+        [&](const Event&) { count++; }
+    );
+    Event e1("fs", 1); e1.set_string("file", "config.json");
+    Event e2("fs", 2); e2.set_string("file", "config.yaml");
+    Event e3("fs", 3); e3.set_string("file", ".json");
+    router.evaluate(e1);
+    router.evaluate(e2);
+    router.evaluate(e3);
+    ASSERT_EQ(count, 2);
+}
+
 TEST_CASE(cr_nested_composite) {
     ContentRouter router;
     int count = 0;

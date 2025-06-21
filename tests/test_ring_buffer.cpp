@@ -37,10 +37,10 @@ TEST_CASE(rb_pop_empty) {
 
 TEST_CASE(rb_peek) {
     RingBuffer rb(4);
-    ASSERT_FALSE(rb.peek().has_value());
+    ASSERT_TRUE(rb.peek() == nullptr);
     rb.push(Event("x", 10));
-    auto p = rb.peek();
-    ASSERT_TRUE(p.has_value());
+    auto* p = rb.peek();
+    ASSERT_TRUE(p != nullptr);
     ASSERT_STR_EQ(p->event_type(), "x");
     ASSERT_EQ(rb.size(), (size_t)1);
 }

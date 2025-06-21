@@ -29,9 +29,15 @@ void SlidingWindow::advance_time(Timestamp now) {
 
 void SlidingWindow::flush() {
     if (!events_.empty() && on_emit_) {
-        std::vector<Event> snapshot(events_.begin(), events_.end());
         Timestamp end = events_.back().timestamp();
         Timestamp start = end >= window_size_ms_ ? end - window_size_ms_ : 0;
+        std::vector<Event> snapshot;
+        snapshot.reserve(events_.size());
+        for (const auto& e : events_) {
+            if (e.timestamp() >= start) {
+                snapshot.push_back(e);
+            }
+        }
         on_emit_(snapshot, start, end);
         windows_emitted_++;
     }
@@ -46,6 +52,7 @@ void SlidingWindow::try_emit(Timestamp now) {
         evict_expired(window_start);
 
         std::vector<Event> snapshot;
+        snapshot.reserve(events_.size());
         for (const auto& e : events_) {
             if (e.timestamp() >= window_start && e.timestamp() < window_end) {
                 snapshot.push_back(e);

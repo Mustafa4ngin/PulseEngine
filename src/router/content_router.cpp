@@ -130,14 +130,14 @@ bool Predicate::compare_values(const FieldValue& a, const FieldValue& b, Predica
             auto sa = std::get_if<std::string>(&a);
             auto sb = std::get_if<std::string>(&b);
             if (!sa || !sb) return false;
-            return sa->size() >= sb->size() && sa->substr(0, sb->size()) == *sb;
+            return sa->size() >= sb->size() && sa->compare(0, sb->size(), *sb) == 0;
         }
         case PredicateOp::EndsWith: {
             auto sa = std::get_if<std::string>(&a);
             auto sb = std::get_if<std::string>(&b);
             if (!sa || !sb) return false;
             return sa->size() >= sb->size() &&
-                   sa->substr(sa->size() - sb->size()) == *sb;
+                   sa->compare(sa->size() - sb->size(), sb->size(), *sb) == 0;
         }
         case PredicateOp::Exists: return true;
     }

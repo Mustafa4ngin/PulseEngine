@@ -20,7 +20,7 @@ public:
 
     bool push(Event event);
     std::optional<Event> pop();
-    std::optional<Event> peek() const;
+    const Event* peek() const;
 
     size_t size() const { return count_; }
     size_t capacity() const { return capacity_; }

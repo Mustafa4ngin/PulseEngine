@@ -45,9 +45,9 @@ std::optional<Event> RingBuffer::pop() {
     return e;
 }
 
-std::optional<Event> RingBuffer::peek() const {
-    if (count_ == 0) return std::nullopt;
-    return buffer_[head_];
+const Event* RingBuffer::peek() const {
+    if (count_ == 0) return nullptr;
+    return &buffer_[head_];
 }
 
 void RingBuffer::clear() {
