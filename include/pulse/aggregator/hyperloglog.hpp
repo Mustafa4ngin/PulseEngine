@@ -28,6 +28,7 @@ private:
     uint8_t p_;
     size_t m_;
     std::vector<uint8_t> registers_;
+    bool has_data_ = false;
 };
 
 } // namespace pulse

@@ -47,11 +47,15 @@ public:
     size_t estimated_size() const;
 
 private:
+    void invalidate_size_cache() { size_cached_ = false; }
+
     static std::atomic<EventId> next_id_;
     EventId id_;
     std::string event_type_;
     Timestamp timestamp_;
     std::unordered_map<std::string, FieldValue> fields_;
+    mutable size_t cached_size_ = 0;
+    mutable bool size_cached_ = false;
 };
 
 class EventBuilder {

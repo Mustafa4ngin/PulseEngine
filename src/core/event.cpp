@@ -1,5 +1,4 @@
 #include "pulse/core/event.hpp"
-#include <algorithm>
 
 namespace pulse {
 
@@ -12,21 +11,27 @@ Event::Event(const std::string& event_type, Timestamp ts)
 
 void Event::set_int(const std::string& key, int64_t val) {
     fields_[key] = val;
+    invalidate_size_cache();
 }
 void Event::set_double(const std::string& key, double val) {
     fields_[key] = val;
+    invalidate_size_cache();
 }
 void Event::set_string(const std::string& key, const std::string& val) {
     fields_[key] = val;
+    invalidate_size_cache();
 }
 void Event::set_bool(const std::string& key, bool val) {
     fields_[key] = val;
+    invalidate_size_cache();
 }
 void Event::set_bytes(const std::string& key, const std::vector<uint8_t>& val) {
     fields_[key] = val;
+    invalidate_size_cache();
 }
 void Event::set_field(const std::string& key, FieldValue val) {
     fields_[key] = std::move(val);
+    invalidate_size_cache();
 }
 
 bool Event::has_field(const std::string& key) const {
@@ -78,13 +83,13 @@ const std::vector<uint8_t>& Event::get_bytes(const std::string& key) const {
 
 void Event::clear_fields() {
     fields_.clear();
+    invalidate_size_cache();
 }
 
 std::vector<std::string> Event::field_names() const {
     std::vector<std::string> names;
     names.reserve(fields_.size());
     for (const auto& kv : fields_) names.push_back(kv.first);
-    std::sort(names.begin(), names.end());
     return names;
 }
 
@@ -101,6 +106,7 @@ Event Event::clone() const {
 }
 
 size_t Event::estimated_size() const {
+    if (size_cached_) return cached_size_;
     size_t sz = sizeof(Event) + event_type_.capacity();
     for (const auto& kv : fields_) {
         sz += kv.first.capacity() + sizeof(FieldValue);
@@ -110,6 +116,8 @@ size_t Event::estimated_size() const {
             sz += p->capacity();
         }
     }
+    cached_size_ = sz;
+    size_cached_ = true;
     return sz;
 }
 

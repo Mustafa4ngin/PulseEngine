@@ -21,9 +21,11 @@ public:
     void put(const K& key, V value) {
         auto it = map_.find(key);
         if (it != map_.end()) {
-            order_.erase(it->second);
-            map_.erase(it);
+            it->second->second = std::move(value);
+            order_.splice(order_.begin(), order_, it->second);
             hits_++;
+            total_puts_++;
+            return;
         }
 
         if (map_.size() >= capacity_) {

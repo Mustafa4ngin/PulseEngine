@@ -1,6 +1,7 @@
 #include "test_framework.hpp"
 #include "pulse/core/event.hpp"
 #include "pulse/core/event_pool.hpp"
+#include <algorithm>
 
 using namespace pulse;
 
@@ -87,13 +88,14 @@ TEST_CASE(event_overwrite_field) {
     ASSERT_EQ(e.get_int("x"), (int64_t)99);
 }
 
-TEST_CASE(event_field_names_sorted) {
+TEST_CASE(event_field_names_contains_all) {
     Event e("t", 0);
     e.set_int("z", 1);
     e.set_int("a", 2);
     e.set_int("m", 3);
     auto names = e.field_names();
     ASSERT_EQ(names.size(), (size_t)3);
+    std::sort(names.begin(), names.end());
     ASSERT_STR_EQ(names[0], "a");
     ASSERT_STR_EQ(names[1], "m");
     ASSERT_STR_EQ(names[2], "z");
@@ -173,6 +175,18 @@ TEST_CASE(event_clear_fields) {
     ASSERT_FALSE(e.has_field("a"));
     ASSERT_FALSE(e.has_field("b"));
     ASSERT_FALSE(e.has_field("c"));
+}
+
+TEST_CASE(event_estimated_size_cached) {
+    Event e("t", 0);
+    e.set_string("data", std::string(1000, 'x'));
+    size_t s1 = e.estimated_size();
+    size_t s2 = e.estimated_size();
+    ASSERT_EQ(s1, s2);
+    ASSERT_GT(s1, (size_t)1000);
+    e.set_string("more", "y");
+    size_t s3 = e.estimated_size();
+    ASSERT_GT(s3, s1);
 }
 
 TEST_CASE(event_pool_clears_stale_fields) {

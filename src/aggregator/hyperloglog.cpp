@@ -79,25 +79,21 @@ void HyperLogLog::add_hash(uint64_t hash) {
     if (rank > registers_[idx]) {
         registers_[idx] = rank;
     }
+    has_data_ = true;
 }
 
 double HyperLogLog::estimate() const {
     double sum = 0.0;
+    size_t zeros = 0;
     for (size_t i = 0; i < m_; i++) {
         sum += 1.0 / (1ULL << registers_[i]);
+        if (registers_[i] == 0) zeros++;
     }
 
     double raw = alpha() * m_ * m_ / sum;
 
-    // Small range correction
-    if (raw <= 2.5 * m_) {
-        size_t zeros = 0;
-        for (size_t i = 0; i < m_; i++) {
-            if (registers_[i] == 0) zeros++;
-        }
-        if (zeros > 0) {
-            raw = m_ * std::log(static_cast<double>(m_) / zeros);
-        }
+    if (raw <= 2.5 * m_ && zeros > 0) {
+        raw = m_ * std::log(static_cast<double>(m_) / zeros);
     }
 
     return raw;
@@ -114,13 +110,11 @@ void HyperLogLog::merge(const HyperLogLog& other) {
 
 void HyperLogLog::reset() {
     std::fill(registers_.begin(), registers_.end(), 0);
+    has_data_ = false;
 }
 
 bool HyperLogLog::empty() const {
-    for (auto r : registers_) {
-        if (r > 0) return false;
-    }
-    return true;
+    return !has_data_;
 }
 
 } // namespace pulse

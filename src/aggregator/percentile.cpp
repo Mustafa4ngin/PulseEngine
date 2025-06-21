@@ -28,7 +28,7 @@ void TDigest::merge(const TDigest& other) {
     compress();
 }
 
-void TDigest::compress() {
+void TDigest::compress() const {
     if (buffer_.empty() && centroids_.empty()) return;
 
     std::sort(buffer_.begin(), buffer_.end());
@@ -65,10 +65,8 @@ void TDigest::compress() {
 double TDigest::quantile(double q) const {
     if (centroids_.empty() && buffer_.empty()) return 0.0;
 
-    // Flush buffer for read
-    auto* self = const_cast<TDigest*>(this);
     if (!buffer_.empty()) {
-        self->compress();
+        compress();
     }
 
     if (centroids_.size() == 1) return centroids_[0].mean;

@@ -34,13 +34,13 @@ private:
     };
 
     double max_size_for_weight(double q) const;
-    void compress();
+    void compress() const;
 
     double compression_;
-    std::vector<Centroid> centroids_;
+    mutable std::vector<Centroid> centroids_;
     uint64_t total_weight_ = 0;
     bool needs_compress_ = false;
-    std::vector<Centroid> buffer_;
+    mutable std::vector<Centroid> buffer_;
     static constexpr size_t BUFFER_SIZE = 500;
 };
 

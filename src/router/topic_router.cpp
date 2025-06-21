@@ -1,5 +1,4 @@
 #include "pulse/router/topic_router.hpp"
-#include <sstream>
 
 namespace pulse {
 
@@ -7,11 +6,14 @@ TopicTrie::TopicTrie() : root_(std::make_unique<TrieNode>()) {}
 
 std::vector<std::string> TopicTrie::split_topic(const std::string& topic) {
     std::vector<std::string> parts;
-    std::istringstream ss(topic);
-    std::string segment;
-    while (std::getline(ss, segment, '.')) {
-        parts.push_back(segment);
+    size_t start = 0;
+    size_t dot = topic.find('.');
+    while (dot != std::string::npos) {
+        parts.push_back(topic.substr(start, dot - start));
+        start = dot + 1;
+        dot = topic.find('.', start);
     }
+    parts.push_back(topic.substr(start));
     return parts;
 }
 
