@@ -50,6 +50,9 @@ class TopicRouter {
 public:
     HandlerId subscribe(const std::string& topic_pattern, EventHandler handler);
     bool unsubscribe(HandlerId id);
+    std::vector<HandlerId> match(const std::string& topic) const;
+    void route(const std::string& topic, const Event& event);
+    size_t route_and_count(const std::string& topic, const Event& event);
     void publish(const std::string& topic, const Event& event);
     size_t subscription_count() const { return trie_.subscription_count(); }
     void clear() { trie_.clear(); }

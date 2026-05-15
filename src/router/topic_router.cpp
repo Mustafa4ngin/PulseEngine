@@ -152,7 +152,11 @@ bool TopicRouter::unsubscribe(HandlerId id) {
     return trie_.unsubscribe(id);
 }
 
-void TopicRouter::publish(const std::string& topic, const Event& event) {
+std::vector<HandlerId> TopicRouter::match(const std::string& topic) const {
+    return trie_.match(topic);
+}
+
+void TopicRouter::route(const std::string& topic, const Event& event) {
     auto matches = trie_.match(topic);
     if (matches.empty()) {
         stats_.events_unmatched++;
@@ -160,6 +164,21 @@ void TopicRouter::publish(const std::string& topic, const Event& event) {
         stats_.events_routed++;
         trie_.route(topic, event);
     }
+}
+
+size_t TopicRouter::route_and_count(const std::string& topic, const Event& event) {
+    auto matches = trie_.match(topic);
+    if (matches.empty()) {
+        stats_.events_unmatched++;
+        return 0;
+    }
+    stats_.events_routed++;
+    trie_.route(topic, event);
+    return matches.size();
+}
+
+void TopicRouter::publish(const std::string& topic, const Event& event) {
+    route_and_count(topic, event);
 }
 
 } // namespace pulse
